@@ -10,8 +10,11 @@ const getDefaultParent = (originalTarget: Element | Element[]): HTMLElement | nu
   return sampleTarget.ownerDocument.body;
 };
 
-let counterMap = new WeakMap<Element, number>();
-let uncontrolledNodes = new WeakMap<Element, boolean>();
+type AttributeState = { count: number; alreadyHidden: boolean };
+const controlStates = {
+  'aria-hidden': new WeakMap<Element, AttributeState>(),
+  inert: new WeakMap<Element, AttributeState>(),
+};
 let markerMap: Record<string, WeakMap<Element, number>> = {};
 let lockCount = 0;
 
@@ -49,7 +52,7 @@ const applyAttributeToOthers = (
   originalTarget: Element | Element[],
   parentNode: HTMLElement,
   markerName: string,
-  controlAttribute: string
+  controlAttribute: keyof typeof controlStates
 ): Undo => {
   const targets = correctTargets(parentNode, Array.isArray(originalTarget) ? originalTarget : [originalTarget]);
 
@@ -58,6 +61,7 @@ const applyAttributeToOthers = (
   }
 
   const markerCounter = markerMap[markerName];
+  const controlState = controlStates[controlAttribute];
   const hiddenNodes: Element[] = [];
 
   const elementsToKeep = new Set<Node>();
@@ -86,16 +90,16 @@ const applyAttributeToOthers = (
         try {
           const attr = node.getAttribute(controlAttribute);
           const alreadyHidden = attr !== null && attr !== 'false';
-          const counterValue = (counterMap.get(node) || 0) + 1;
+          const state = controlState.get(node);
           const markerValue = (markerCounter.get(node) || 0) + 1;
 
-          counterMap.set(node, counterValue);
+          if (state) {
+            state.count++;
+          } else {
+            controlState.set(node, { count: 1, alreadyHidden });
+          }
           markerCounter.set(node, markerValue);
           hiddenNodes.push(node);
-
-          if (counterValue === 1 && alreadyHidden) {
-            uncontrolledNodes.set(node, true);
-          }
 
           if (markerValue === 1) {
             node.setAttribute(markerName, 'true');
@@ -115,21 +119,26 @@ const applyAttributeToOthers = (
   elementsToKeep.clear();
 
   lockCount++;
+  let undone = false;
 
   return () => {
+    if (undone) {
+      return;
+    }
+    undone = true;
+
     hiddenNodes.forEach((node) => {
-      const counterValue = counterMap.get(node)! - 1;
+      const state = controlState.get(node)!;
       const markerValue = markerCounter.get(node)! - 1;
 
-      counterMap.set(node, counterValue);
       markerCounter.set(node, markerValue);
 
-      if (!counterValue) {
-        if (!uncontrolledNodes.has(node)) {
+      if (--state.count === 0) {
+        if (!state.alreadyHidden) {
           node.removeAttribute(controlAttribute);
         }
 
-        uncontrolledNodes.delete(node);
+        controlState.delete(node);
       }
 
       if (!markerValue) {
@@ -141,9 +150,6 @@ const applyAttributeToOthers = (
 
     if (!lockCount) {
       // clear
-      counterMap = new WeakMap();
-      counterMap = new WeakMap();
-      uncontrolledNodes = new WeakMap();
       markerMap = {};
     }
   };
