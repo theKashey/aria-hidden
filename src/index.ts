@@ -134,14 +134,13 @@ const applyAttributeToOthers = (
       markerCounter.set(node, markerValue);
 
       if (--state.count === 0) {
+        controlState.delete(node);
         if (!state.alreadyHidden) {
           node.removeAttribute(controlAttribute);
         }
-
-        controlState.delete(node);
       }
 
-      if (!markerValue) {
+      if (markerCounter.get(node) === 0) {
         node.removeAttribute(markerName);
       }
     });

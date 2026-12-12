@@ -32,6 +32,35 @@ describe('inert', () => {
     expect(sibling.hasAttribute('inert')).toBe(false);
   });
 
+  it('keeps a replacement inert lock and marker acquired during cleanup', () => {
+    const parent = document.createElement('div');
+    const target = parent.appendChild(document.createElement('div'));
+    let undoReplacement: (() => void) | undefined;
+    customElements.define(
+      'x-reentrant-inert',
+      class extends HTMLElement {
+        static observedAttributes = ['inert'];
+
+        attributeChangedCallback(_name: string, _previous: string | null, value: string | null) {
+          if (value === null && !undoReplacement) {
+            undoReplacement = inertOthers(target, parent);
+          }
+        }
+      }
+    );
+    const sibling = parent.appendChild(document.createElement('x-reentrant-inert'));
+
+    const undo = inertOthers(target, parent);
+    undo();
+
+    expect(sibling.hasAttribute('inert')).toBe(true);
+    expect(sibling.hasAttribute('data-inert-ed')).toBe(true);
+    expect(undoReplacement).toBeDefined();
+    undoReplacement!();
+    expect(sibling.hasAttribute('inert')).toBe(false);
+    expect(sibling.hasAttribute('data-inert-ed')).toBe(false);
+  });
+
   it('handles inert', () => {
     const wrapper = render(
       <div>
