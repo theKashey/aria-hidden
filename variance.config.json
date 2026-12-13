@@ -1,0 +1,8 @@
+{
+  "suites": {
+    "unit": {
+      "kind": "unit",
+      "before": ["jest.config.mjs", "package.json", "tsconfig.json", "yarn.lock"]
+    }
+  }
+}
