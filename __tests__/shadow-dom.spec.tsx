@@ -1,5 +1,6 @@
 import * as React from 'react';
-import * as ReactDOM from 'react-dom';
+import { flushSync } from 'react-dom';
+import { createRoot } from 'react-dom/client';
 
 import { suppressOthers } from '../src';
 
@@ -14,15 +15,6 @@ describe('shadow dom', () => {
       );
     }
 
-    const template = document.createElement('template');
-
-    template.innerHTML = `
-          <div>
-            <p part="title">React attached below</p>
-            <div id="root"></div>
-          </div>
-        `;
-
     class WebComp extends HTMLElement {
       root: ShadowRoot | undefined = undefined;
       getTarget() {
@@ -36,9 +28,9 @@ describe('shadow dom', () => {
 
         // attach to the Shadow DOM
         this.root = this.attachShadow({ mode: 'closed' });
-        this.root.appendChild(template.content.cloneNode(true));
 
-        ReactDOM.render(<App />, this.root);
+        const app = createRoot(this.root);
+        flushSync(() => app.render(<App />));
       }
     }
 
@@ -59,7 +51,7 @@ describe('shadow dom', () => {
       `"<div class=\\"App\\"><input id=\\"input\\"><input id=\\"another-input\\"></div>"`
     );
 
-    suppressOthers(webComp.getTarget(), webComp.root as any);
+    suppressOthers(webComp.getTarget(), webComp.root as unknown as HTMLElement);
     expect(webComp.getTarget().getAttribute('aria-hidden')).toBeFalsy();
     expect(webComp.getAnotherTarget().getAttribute('aria-hidden')).not.toBeFalsy();
 

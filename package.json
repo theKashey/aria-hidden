@@ -24,8 +24,14 @@
   "author": "Anton Korzunov <thekashey@gmail.com>",
   "license": "MIT",
   "devDependencies": {
+    "@size-limit/preset-small-lib": "^11.1.6",
+    "@testing-library/dom": "10",
     "@theuiteam/lib-builder": "^1.0.0",
-    "@size-limit/preset-small-lib": "^11.1.6"
+    "@variance-authority/cli": "0.37.0",
+    "@variance-authority/sense": "0.37.0",
+    "jest": "30.0.5",
+    "jest-environment-jsdom": "30.0.5",
+    "ts-jest": "29.4.0"
   },
   "engines": {
     "node": ">=10"
